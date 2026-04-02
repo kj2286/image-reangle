@@ -267,49 +267,14 @@ export default function Home() {
         {/* Right: Controls Panel */}
         {uploadedImage && (
           <div className="w-full lg:w-[340px] border-t lg:border-t-0 lg:border-l border-neutral-200 bg-white p-6 flex flex-col gap-6 overflow-y-auto">
-            {/* Angle Controls */}
-            <section>
-              <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-4">
-                Rotation Angle
-              </h3>
-
-              {/* X axis */}
-              <AngleSlider
-                label="Pitch (X)"
-                value={angle.x}
-                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setCamera("front"); }}
-                onStep={(d) => adjustAngle("x", d)}
-                iconUp={<ArrowUp size={14} />}
-                iconDown={<ArrowDown size={14} />}
-              />
-
-              {/* Y axis */}
-              <AngleSlider
-                label="Yaw (Y)"
-                value={angle.y}
-                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setCamera("front"); }}
-                onStep={(d) => adjustAngle("y", d)}
-                iconUp={<ArrowRight size={14} />}
-                iconDown={<ArrowLeft size={14} />}
-              />
-
-              {/* Z axis */}
-              <AngleSlider
-                label="Roll (Z)"
-                value={angle.z}
-                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setCamera("front"); }}
-                onStep={(d) => adjustAngle("z", d)}
-                iconUp={<ArrowClockwise size={14} />}
-                iconDown={<ArrowCounterClockwise size={14} />}
-              />
-            </section>
-
-            {/* Camera Presets */}
+            {/* Camera Angle - unified section */}
             <section>
               <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
-                Camera Preset
+                Camera Angle
               </h3>
-              <div className="grid grid-cols-4 gap-2">
+
+              {/* Preset buttons */}
+              <div className="grid grid-cols-4 gap-2 mb-5">
                 {CAMERA_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
@@ -325,6 +290,36 @@ export default function Home() {
                   </button>
                 ))}
               </div>
+
+              {/* Fine-tune sliders */}
+              <p className="text-[10px] text-neutral-400 uppercase tracking-wider font-medium mb-3">Fine Adjust</p>
+
+              <AngleSlider
+                label="Up / Down"
+                value={angle.x}
+                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setCamera("front"); }}
+                onStep={(d) => adjustAngle("x", d)}
+                iconUp={<ArrowUp size={14} />}
+                iconDown={<ArrowDown size={14} />}
+              />
+
+              <AngleSlider
+                label="Left / Right"
+                value={angle.y}
+                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setCamera("front"); }}
+                onStep={(d) => adjustAngle("y", d)}
+                iconUp={<ArrowRight size={14} />}
+                iconDown={<ArrowLeft size={14} />}
+              />
+
+              <AngleSlider
+                label="Tilt"
+                value={angle.z}
+                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setCamera("front"); }}
+                onStep={(d) => adjustAngle("z", d)}
+                iconUp={<ArrowClockwise size={14} />}
+                iconDown={<ArrowCounterClockwise size={14} />}
+              />
             </section>
 
             {/* Background */}
