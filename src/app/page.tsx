@@ -71,11 +71,28 @@ export default function Home() {
     [handleFileUpload]
   );
 
+  const CAMERA_ANGLES: Record<CameraPreset, Angle> = {
+    front:          { x: 0,   y: 0,   z: 0 },
+    back:           { x: 0,   y: 180, z: 0 },
+    left:           { x: 0,   y: -90, z: 0 },
+    right:          { x: 0,   y: 90,  z: 0 },
+    top:            { x: 90,  y: 0,   z: 0 },
+    bottom:         { x: -90, y: 0,   z: 0 },
+    "three-quarter":{ x: 30,  y: 45,  z: 0 },
+    isometric:      { x: 35,  y: 45,  z: 0 },
+  };
+
+  const handleCameraPreset = (preset: CameraPreset) => {
+    setCamera(preset);
+    setAngle(CAMERA_ANGLES[preset]);
+  };
+
   const adjustAngle = (axis: keyof Angle, delta: number) => {
     setAngle((prev) => ({
       ...prev,
       [axis]: Math.max(-180, Math.min(180, prev[axis] + delta)),
     }));
+    setCamera("front"); // reset preset when manually adjusting
   };
 
   const handleRender = async () => {
@@ -260,7 +277,7 @@ export default function Home() {
               <AngleSlider
                 label="Pitch (X)"
                 value={angle.x}
-                onChange={(v) => setAngle((p) => ({ ...p, x: v }))}
+                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setCamera("front"); }}
                 onStep={(d) => adjustAngle("x", d)}
                 iconUp={<ArrowUp size={14} />}
                 iconDown={<ArrowDown size={14} />}
@@ -270,7 +287,7 @@ export default function Home() {
               <AngleSlider
                 label="Yaw (Y)"
                 value={angle.y}
-                onChange={(v) => setAngle((p) => ({ ...p, y: v }))}
+                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setCamera("front"); }}
                 onStep={(d) => adjustAngle("y", d)}
                 iconUp={<ArrowRight size={14} />}
                 iconDown={<ArrowLeft size={14} />}
@@ -280,7 +297,7 @@ export default function Home() {
               <AngleSlider
                 label="Roll (Z)"
                 value={angle.z}
-                onChange={(v) => setAngle((p) => ({ ...p, z: v }))}
+                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setCamera("front"); }}
                 onStep={(d) => adjustAngle("z", d)}
                 iconUp={<ArrowClockwise size={14} />}
                 iconDown={<ArrowCounterClockwise size={14} />}
@@ -296,7 +313,7 @@ export default function Home() {
                 {CAMERA_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
-                    onClick={() => setCamera(preset.id)}
+                    onClick={() => handleCameraPreset(preset.id)}
                     className={`flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl text-xs font-medium transition-all ${
                       camera === preset.id
                         ? "bg-neutral-900 text-white"
