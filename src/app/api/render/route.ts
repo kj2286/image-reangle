@@ -78,11 +78,8 @@ CRITICAL RULES:
 
     // Find the image part in the response
     for (const part of parts) {
-      // @ts-expect-error - inlineData on response parts is supported but types may lag
       if (part.inlineData) {
-        // @ts-expect-error - accessing inlineData fields
         const imgData = part.inlineData.data;
-        // @ts-expect-error - accessing inlineData fields
         const imgMime = part.inlineData.mimeType || "image/png";
         return NextResponse.json({
           image: `data:${imgMime};base64,${imgData}`,
