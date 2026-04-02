@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -30,9 +30,15 @@ CRITICAL RULES:
 - Render with high quality and clean edges
 - The perspective change should look natural and physically accurate`;
 
+    const base64Data = imageBase64.split(",")[1] || imageBase64;
+    const imageBuffer = Buffer.from(base64Data, "base64");
+    const uploadableFile = await toFile(imageBuffer, "input.png", {
+      type: "image/png",
+    });
+
     const response = await openai.images.edit({
       model: "gpt-image-1",
-      image: dataURLtoFile(imageBase64),
+      image: uploadableFile,
       prompt,
       size: "1024x1024",
       quality: "high",
@@ -56,11 +62,6 @@ CRITICAL RULES:
       error instanceof Error ? error.message : "Unknown error occurred";
     return NextResponse.json({ error: message }, { status: 500 });
   }
-}
-
-function dataURLtoFile(dataURL: string): Buffer {
-  const base64 = dataURL.split(",")[1] || dataURL;
-  return Buffer.from(base64, "base64");
 }
 
 function buildAngleDescription(angle: {
