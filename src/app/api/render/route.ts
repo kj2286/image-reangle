@@ -5,7 +5,7 @@ export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
-    const { imageBase64, angle, camera, background } = await request.json();
+    const { imageBase64, angle, view, camera, background } = await request.json();
 
     if (!imageBase64) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
@@ -29,19 +29,23 @@ export async function POST(request: NextRequest) {
     });
 
     const angleDesc = buildAngleDescription(angle);
+    const viewDesc = buildViewDescription(view);
     const cameraDesc = buildCameraDescription(camera);
     const bgDesc = buildBackgroundDescription(background);
 
-    const prompt = `You are an expert 3D rendering artist. Take this exact image and re-render it from a different perspective while STRICTLY preserving the original art style, colors, textures, and all visual details.
+    const prompt = `You are an expert 3D rendering artist and cinematographer. Take this exact image and re-render it from a different perspective while STRICTLY preserving the original art style, colors, textures, and all visual details.
 
-New viewpoint: ${angleDesc}. ${cameraDesc}.
+3D VIEW POSITION: ${viewDesc}
+FINE-TUNE ANGLE: ${angleDesc}
+CAMERA SHOT STYLE: ${cameraDesc}
 
-Background: ${bgDesc}.
+Background: ${bgDesc}
 
 CRITICAL RULES:
 - Maintain the EXACT same art style (if cartoon, keep cartoon; if realistic, keep realistic; if watercolor, keep watercolor, etc.)
 - Preserve all colors, textures, and visual characteristics
-- The subject/object must be the same, just viewed from the specified angle
+- The subject/object must be the same, just viewed from the specified position and camera angle
+- Apply the 3D view position FIRST, then apply the camera shot style on top
 - Render with high quality and clean edges
 - The perspective change should look natural and physically accurate
 - Output ONLY the re-rendered image, no text`;
@@ -97,6 +101,20 @@ CRITICAL RULES:
       error instanceof Error ? error.message : "Unknown error occurred";
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+function buildViewDescription(view: string): string {
+  const map: Record<string, string> = {
+    front: "Viewing the subject straight from the front.",
+    back: "Viewing the subject from behind (rear view, 180° rotated).",
+    left: "Viewing the subject from the left side (90° left).",
+    right: "Viewing the subject from the right side (90° right).",
+    top: "Viewing the subject from directly above (top-down, bird's eye position).",
+    bottom: "Viewing the subject from directly below (looking up from underneath).",
+    "three-quarter": "Viewing from a classic three-quarter angle — 45° to the side and slightly elevated.",
+    isometric: "Viewing from an isometric angle — equal 35° elevation and 45° rotation, like a 3D technical drawing.",
+  };
+  return map[view] || "Viewing from the front (default position).";
 }
 
 function buildAngleDescription(angle: {

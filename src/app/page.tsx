@@ -19,21 +19,31 @@ import {
 } from "@phosphor-icons/react";
 
 type Angle = { x: number; y: number; z: number };
-type CameraPreset = "eye-level" | "high-angle" | "low-angle" | "birds-eye" | "worms-eye" | "dutch" | "over-shoulder" | "three-quarter" | "profile" | "close-up" | "wide" | "back";
 
-const CAMERA_PRESETS: { id: CameraPreset; label: string; desc: string }[] = [
-  { id: "eye-level",    label: "Eye Level",     desc: "Standard straight-on view" },
-  { id: "high-angle",   label: "High Angle",    desc: "Looking down at subject" },
-  { id: "low-angle",    label: "Low Angle",     desc: "Looking up at subject" },
-  { id: "birds-eye",    label: "Bird's Eye",    desc: "Directly from above" },
-  { id: "worms-eye",    label: "Worm's Eye",    desc: "Directly from below" },
-  { id: "dutch",        label: "Dutch Angle",   desc: "Tilted/canted frame" },
-  { id: "over-shoulder",label: "Over Shoulder",  desc: "Slightly behind & above" },
-  { id: "three-quarter",label: "3/4 View",      desc: "45 degree side angle" },
-  { id: "profile",      label: "Profile",       desc: "Side view" },
-  { id: "close-up",     label: "Close-up",      desc: "Zoomed in tight" },
-  { id: "wide",         label: "Wide Shot",     desc: "Pulled back, full scene" },
-  { id: "back",         label: "Rear View",     desc: "From behind" },
+// 3D View — where the camera is positioned around the object
+type ViewPreset = "front" | "back" | "left" | "right" | "top" | "bottom" | "three-quarter" | "isometric";
+const VIEW_PRESETS: { id: ViewPreset; label: string }[] = [
+  { id: "front",         label: "Front" },
+  { id: "back",          label: "Back" },
+  { id: "left",          label: "Left" },
+  { id: "right",         label: "Right" },
+  { id: "top",           label: "Top" },
+  { id: "bottom",        label: "Bottom" },
+  { id: "three-quarter", label: "3/4" },
+  { id: "isometric",     label: "Iso" },
+];
+
+// Camera Angle — cinematographic shot style
+type CameraPreset = "eye-level" | "high-angle" | "low-angle" | "birds-eye" | "worms-eye" | "dutch" | "over-shoulder" | "close-up";
+const CAMERA_PRESETS: { id: CameraPreset; label: string }[] = [
+  { id: "eye-level",     label: "Eye Level" },
+  { id: "high-angle",    label: "High Angle" },
+  { id: "low-angle",     label: "Low Angle" },
+  { id: "birds-eye",     label: "Bird's Eye" },
+  { id: "worms-eye",     label: "Worm's Eye" },
+  { id: "dutch",         label: "Dutch" },
+  { id: "over-shoulder", label: "Over Shoulder" },
+  { id: "close-up",      label: "Close-up" },
 ];
 
 const BG_OPTIONS = [
@@ -47,12 +57,24 @@ export default function Home() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [resultImage, setResultImage] = useState<string | null>(null);
   const [angle, setAngle] = useState<Angle>({ x: 0, y: 0, z: 0 });
+  const [view, setView] = useState<ViewPreset>("front");
   const [camera, setCamera] = useState<CameraPreset>("eye-level");
   const [background, setBackground] = useState("original");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const VIEW_ANGLES: Record<ViewPreset, Angle> = {
+    front:          { x: 0,   y: 0,   z: 0 },
+    back:           { x: 0,   y: 180, z: 0 },
+    left:           { x: 0,   y: -90, z: 0 },
+    right:          { x: 0,   y: 90,  z: 0 },
+    top:            { x: 90,  y: 0,   z: 0 },
+    bottom:         { x: -90, y: 0,   z: 0 },
+    "three-quarter":{ x: 20,  y: 45,  z: 0 },
+    isometric:      { x: 35,  y: 45,  z: 0 },
+  };
 
   const handleFileUpload = useCallback((file: File) => {
     if (!file.type.startsWith("image/")) return;
@@ -75,24 +97,13 @@ export default function Home() {
     [handleFileUpload]
   );
 
-  const CAMERA_ANGLES: Record<CameraPreset, Angle> = {
-    "eye-level":    { x: 0,   y: 0,   z: 0 },
-    "high-angle":   { x: 40,  y: 15,  z: 0 },
-    "low-angle":    { x: -35, y: 10,  z: 0 },
-    "birds-eye":    { x: 90,  y: 0,   z: 0 },
-    "worms-eye":    { x: -80, y: 0,   z: 0 },
-    "dutch":        { x: 5,   y: 10,  z: 25 },
-    "over-shoulder":{ x: 15,  y: 30,  z: 0 },
-    "three-quarter":{ x: 15,  y: 45,  z: 0 },
-    "profile":      { x: 0,   y: 90,  z: 0 },
-    "close-up":     { x: 0,   y: 0,   z: 0 },
-    "wide":         { x: 0,   y: 0,   z: 0 },
-    "back":         { x: 0,   y: 180, z: 0 },
+  const handleViewPreset = (preset: ViewPreset) => {
+    setView(preset);
+    setAngle(VIEW_ANGLES[preset]);
   };
 
   const handleCameraPreset = (preset: CameraPreset) => {
     setCamera(preset);
-    setAngle(CAMERA_ANGLES[preset]);
   };
 
   const adjustAngle = (axis: keyof Angle, delta: number) => {
@@ -100,7 +111,7 @@ export default function Home() {
       ...prev,
       [axis]: Math.max(-180, Math.min(180, prev[axis] + delta)),
     }));
-    setCamera("eye-level"); // reset preset when manually adjusting
+    setView("front");
   };
 
   const handleRender = async () => {
@@ -115,6 +126,7 @@ export default function Home() {
         body: JSON.stringify({
           imageBase64: uploadedImage,
           angle,
+          view,
           camera,
           background: background === "original" ? "original" : background === "transparent" ? "transparent" : BG_OPTIONS.find((b) => b.id === background)?.color || background,
         }),
@@ -142,6 +154,7 @@ export default function Home() {
     setUploadedImage(null);
     setResultImage(null);
     setAngle({ x: 0, y: 0, z: 0 });
+    setView("front");
     setCamera("eye-level");
     setBackground("original");
     setError(null);
@@ -275,27 +288,24 @@ export default function Home() {
         {/* Right: Controls Panel */}
         {uploadedImage && (
           <div className="w-full lg:w-[340px] border-t lg:border-t-0 lg:border-l border-neutral-200 bg-white p-6 flex flex-col gap-6 overflow-y-auto">
-            {/* Camera Angle - unified section */}
+            {/* 3D View — position around the object */}
             <section>
               <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
-                Camera Angle
+                3D View
               </h3>
-
-              {/* Preset buttons */}
-              <div className="grid grid-cols-3 gap-2 mb-5">
-                {CAMERA_PRESETS.map((preset) => (
+              <div className="grid grid-cols-4 gap-2 mb-4">
+                {VIEW_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
-                    onClick={() => handleCameraPreset(preset.id)}
-                    title={preset.desc}
-                    className={`flex flex-col items-center gap-0.5 py-2.5 px-1.5 rounded-xl text-xs font-medium transition-all ${
-                      camera === preset.id
+                    onClick={() => handleViewPreset(preset.id)}
+                    className={`flex flex-col items-center gap-0.5 py-2 px-1 rounded-xl text-xs font-medium transition-all ${
+                      view === preset.id
                         ? "bg-neutral-900 text-white"
                         : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
                     }`}
                   >
-                    <Eye size={14} />
-                    <span className="text-[10px] leading-tight text-center">{preset.label}</span>
+                    <Cube size={14} />
+                    <span className="text-[10px]">{preset.label}</span>
                   </button>
                 ))}
               </div>
@@ -306,7 +316,7 @@ export default function Home() {
               <AngleSlider
                 label="Up / Down"
                 value={angle.x}
-                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setCamera("eye-level"); }}
+                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setView("front"); }}
                 onStep={(d) => adjustAngle("x", d)}
                 iconUp={<ArrowUp size={14} />}
                 iconDown={<ArrowDown size={14} />}
@@ -315,7 +325,7 @@ export default function Home() {
               <AngleSlider
                 label="Left / Right"
                 value={angle.y}
-                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setCamera("eye-level"); }}
+                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setView("front"); }}
                 onStep={(d) => adjustAngle("y", d)}
                 iconUp={<ArrowRight size={14} />}
                 iconDown={<ArrowLeft size={14} />}
@@ -324,11 +334,34 @@ export default function Home() {
               <AngleSlider
                 label="Tilt"
                 value={angle.z}
-                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setCamera("eye-level"); }}
+                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setView("front"); }}
                 onStep={(d) => adjustAngle("z", d)}
                 iconUp={<ArrowClockwise size={14} />}
                 iconDown={<ArrowCounterClockwise size={14} />}
               />
+            </section>
+
+            {/* Camera Angle — cinematographic shot style */}
+            <section>
+              <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
+                Camera Angle
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {CAMERA_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    onClick={() => handleCameraPreset(preset.id)}
+                    className={`flex items-center gap-2 py-2 px-3 rounded-xl text-xs font-medium transition-all ${
+                      camera === preset.id
+                        ? "bg-neutral-900 text-white"
+                        : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                    }`}
+                  >
+                    <Camera size={14} />
+                    <span className="text-[11px]">{preset.label}</span>
+                  </button>
+                ))}
+              </div>
             </section>
 
             {/* Background */}
