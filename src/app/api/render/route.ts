@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export const maxDuration = 60;
 
@@ -10,13 +11,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { error: "OpenAI API key not configured" },
+        { error: "Gemini API key not configured" },
         { status: 500 }
       );
     }
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.0-flash-exp",
+      generationConfig: {
+        // @ts-expect-error - responseModalities with image is supported but not in types yet
+        responseModalities: ["TEXT", "IMAGE"],
+      },
+    });
 
     const angleDesc = buildAngleDescription(angle);
     const cameraDesc = buildCameraDescription(camera);
@@ -33,49 +43,57 @@ CRITICAL RULES:
 - Preserve all colors, textures, and visual characteristics
 - The subject/object must be the same, just viewed from the specified angle
 - Render with high quality and clean edges
-- The perspective change should look natural and physically accurate`;
+- The perspective change should look natural and physically accurate
+- Output ONLY the re-rendered image, no text`;
 
-    const base64Data = imageBase64.split(",")[1] || imageBase64;
-    const imageBuffer = Buffer.from(base64Data, "base64");
-    const imageBlob = new Blob([imageBuffer], { type: "image/png" });
+    // Extract base64 data and mime type
+    const matches = imageBase64.match(/^data:(.+?);base64,(.+)$/);
+    let mimeType = "image/jpeg";
+    let base64Data = imageBase64;
 
-    const formData = new FormData();
-    formData.append("model", "gpt-image-1");
-    formData.append("image", imageBlob, "input.png");
-    formData.append("prompt", prompt);
-    formData.append("size", "1024x1024");
-    formData.append("quality", "high");
-
-    const response = await fetch("https://api.openai.com/v1/images/edits", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(
-        (errorData as { error?: { message?: string } }).error?.message ||
-          `OpenAI API error: ${response.status}`
-      );
+    if (matches) {
+      mimeType = matches[1];
+      base64Data = matches[2];
     }
 
-    const data = await response.json();
-    const outputBase64 = (data as { data?: { b64_json?: string }[] }).data?.[0]
-      ?.b64_json;
+    const result = await model.generateContent([
+      prompt,
+      {
+        inlineData: {
+          mimeType,
+          data: base64Data,
+        },
+      },
+    ]);
 
-    if (!outputBase64) {
+    const response = result.response;
+    const parts = response.candidates?.[0]?.content?.parts;
+
+    if (!parts) {
       return NextResponse.json(
-        { error: "Failed to generate image" },
+        { error: "No response from Gemini" },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({
-      image: `data:image/png;base64,${outputBase64}`,
-    });
+    // Find the image part in the response
+    for (const part of parts) {
+      // @ts-expect-error - inlineData on response parts is supported but types may lag
+      if (part.inlineData) {
+        // @ts-expect-error - accessing inlineData fields
+        const imgData = part.inlineData.data;
+        // @ts-expect-error - accessing inlineData fields
+        const imgMime = part.inlineData.mimeType || "image/png";
+        return NextResponse.json({
+          image: `data:${imgMime};base64,${imgData}`,
+        });
+      }
+    }
+
+    return NextResponse.json(
+      { error: "No image generated in response" },
+      { status: 500 }
+    );
   } catch (error: unknown) {
     console.error("Render error:", error);
     const message =
