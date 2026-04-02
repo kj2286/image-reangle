@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash-preview-image-generation",
+      model: "gemini-2.5-flash-image",
       generationConfig: {
         // @ts-expect-error - responseModalities with image is supported but not in types yet
         responseModalities: ["TEXT", "IMAGE"],
