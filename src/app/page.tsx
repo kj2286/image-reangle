@@ -19,17 +19,21 @@ import {
 } from "@phosphor-icons/react";
 
 type Angle = { x: number; y: number; z: number };
-type CameraPreset = "front" | "back" | "left" | "right" | "top" | "bottom" | "three-quarter" | "isometric";
+type CameraPreset = "eye-level" | "high-angle" | "low-angle" | "birds-eye" | "worms-eye" | "dutch" | "over-shoulder" | "three-quarter" | "profile" | "close-up" | "wide" | "back";
 
-const CAMERA_PRESETS: { id: CameraPreset; label: string; icon: string }[] = [
-  { id: "front", label: "Front", icon: "F" },
-  { id: "back", label: "Back", icon: "B" },
-  { id: "left", label: "Left", icon: "L" },
-  { id: "right", label: "Right", icon: "R" },
-  { id: "top", label: "Top", icon: "T" },
-  { id: "bottom", label: "Bottom", icon: "Bt" },
-  { id: "three-quarter", label: "3/4 View", icon: "3/4" },
-  { id: "isometric", label: "Iso", icon: "ISO" },
+const CAMERA_PRESETS: { id: CameraPreset; label: string; desc: string }[] = [
+  { id: "eye-level",    label: "Eye Level",     desc: "Standard straight-on view" },
+  { id: "high-angle",   label: "High Angle",    desc: "Looking down at subject" },
+  { id: "low-angle",    label: "Low Angle",     desc: "Looking up at subject" },
+  { id: "birds-eye",    label: "Bird's Eye",    desc: "Directly from above" },
+  { id: "worms-eye",    label: "Worm's Eye",    desc: "Directly from below" },
+  { id: "dutch",        label: "Dutch Angle",   desc: "Tilted/canted frame" },
+  { id: "over-shoulder",label: "Over Shoulder",  desc: "Slightly behind & above" },
+  { id: "three-quarter",label: "3/4 View",      desc: "45 degree side angle" },
+  { id: "profile",      label: "Profile",       desc: "Side view" },
+  { id: "close-up",     label: "Close-up",      desc: "Zoomed in tight" },
+  { id: "wide",         label: "Wide Shot",     desc: "Pulled back, full scene" },
+  { id: "back",         label: "Rear View",     desc: "From behind" },
 ];
 
 const BG_OPTIONS = [
@@ -43,7 +47,7 @@ export default function Home() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [resultImage, setResultImage] = useState<string | null>(null);
   const [angle, setAngle] = useState<Angle>({ x: 0, y: 0, z: 0 });
-  const [camera, setCamera] = useState<CameraPreset>("front");
+  const [camera, setCamera] = useState<CameraPreset>("eye-level");
   const [background, setBackground] = useState("original");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,14 +76,18 @@ export default function Home() {
   );
 
   const CAMERA_ANGLES: Record<CameraPreset, Angle> = {
-    front:          { x: 0,   y: 0,   z: 0 },
-    back:           { x: 0,   y: 180, z: 0 },
-    left:           { x: 0,   y: -90, z: 0 },
-    right:          { x: 0,   y: 90,  z: 0 },
-    top:            { x: 90,  y: 0,   z: 0 },
-    bottom:         { x: -90, y: 0,   z: 0 },
-    "three-quarter":{ x: 30,  y: 45,  z: 0 },
-    isometric:      { x: 35,  y: 45,  z: 0 },
+    "eye-level":    { x: 0,   y: 0,   z: 0 },
+    "high-angle":   { x: 40,  y: 15,  z: 0 },
+    "low-angle":    { x: -35, y: 10,  z: 0 },
+    "birds-eye":    { x: 90,  y: 0,   z: 0 },
+    "worms-eye":    { x: -80, y: 0,   z: 0 },
+    "dutch":        { x: 5,   y: 10,  z: 25 },
+    "over-shoulder":{ x: 15,  y: 30,  z: 0 },
+    "three-quarter":{ x: 15,  y: 45,  z: 0 },
+    "profile":      { x: 0,   y: 90,  z: 0 },
+    "close-up":     { x: 0,   y: 0,   z: 0 },
+    "wide":         { x: 0,   y: 0,   z: 0 },
+    "back":         { x: 0,   y: 180, z: 0 },
   };
 
   const handleCameraPreset = (preset: CameraPreset) => {
@@ -92,7 +100,7 @@ export default function Home() {
       ...prev,
       [axis]: Math.max(-180, Math.min(180, prev[axis] + delta)),
     }));
-    setCamera("front"); // reset preset when manually adjusting
+    setCamera("eye-level"); // reset preset when manually adjusting
   };
 
   const handleRender = async () => {
@@ -134,7 +142,7 @@ export default function Home() {
     setUploadedImage(null);
     setResultImage(null);
     setAngle({ x: 0, y: 0, z: 0 });
-    setCamera("front");
+    setCamera("eye-level");
     setBackground("original");
     setError(null);
   };
@@ -274,19 +282,20 @@ export default function Home() {
               </h3>
 
               {/* Preset buttons */}
-              <div className="grid grid-cols-4 gap-2 mb-5">
+              <div className="grid grid-cols-3 gap-2 mb-5">
                 {CAMERA_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
                     onClick={() => handleCameraPreset(preset.id)}
-                    className={`flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl text-xs font-medium transition-all ${
+                    title={preset.desc}
+                    className={`flex flex-col items-center gap-0.5 py-2.5 px-1.5 rounded-xl text-xs font-medium transition-all ${
                       camera === preset.id
                         ? "bg-neutral-900 text-white"
                         : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
                     }`}
                   >
-                    <Eye size={16} />
-                    <span className="text-[10px]">{preset.label}</span>
+                    <Eye size={14} />
+                    <span className="text-[10px] leading-tight text-center">{preset.label}</span>
                   </button>
                 ))}
               </div>
@@ -297,7 +306,7 @@ export default function Home() {
               <AngleSlider
                 label="Up / Down"
                 value={angle.x}
-                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setCamera("front"); }}
+                onChange={(v) => { setAngle((p) => ({ ...p, x: v })); setCamera("eye-level"); }}
                 onStep={(d) => adjustAngle("x", d)}
                 iconUp={<ArrowUp size={14} />}
                 iconDown={<ArrowDown size={14} />}
@@ -306,7 +315,7 @@ export default function Home() {
               <AngleSlider
                 label="Left / Right"
                 value={angle.y}
-                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setCamera("front"); }}
+                onChange={(v) => { setAngle((p) => ({ ...p, y: v })); setCamera("eye-level"); }}
                 onStep={(d) => adjustAngle("y", d)}
                 iconUp={<ArrowRight size={14} />}
                 iconDown={<ArrowLeft size={14} />}
@@ -315,7 +324,7 @@ export default function Home() {
               <AngleSlider
                 label="Tilt"
                 value={angle.z}
-                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setCamera("front"); }}
+                onChange={(v) => { setAngle((p) => ({ ...p, z: v })); setCamera("eye-level"); }}
                 onStep={(d) => adjustAngle("z", d)}
                 iconUp={<ArrowClockwise size={14} />}
                 iconDown={<ArrowCounterClockwise size={14} />}

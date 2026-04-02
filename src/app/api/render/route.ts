@@ -129,16 +129,18 @@ function buildAngleDescription(angle: {
 
 function buildCameraDescription(camera: string): string {
   const map: Record<string, string> = {
-    front: "Viewed straight from the front",
-    back: "Viewed from behind",
-    left: "Viewed from the left side",
-    right: "Viewed from the right side",
-    top: "Viewed from directly above (bird's eye view)",
-    bottom: "Viewed from directly below (worm's eye view)",
-    "three-quarter":
-      "Viewed from a three-quarter angle (45 degrees to the side and slightly above)",
-    isometric:
-      "Viewed from an isometric perspective (equal angles from all axes)",
+    "eye-level": "Shot at eye level — camera is at the same height as the subject, straight on. Standard cinematic framing.",
+    "high-angle": "High angle shot — camera is positioned above the subject, looking down. Makes the subject appear smaller or vulnerable.",
+    "low-angle": "Low angle shot — camera is below the subject, looking up. Makes the subject appear powerful or imposing.",
+    "birds-eye": "Bird's eye view — camera is directly overhead, looking straight down. Aerial perspective.",
+    "worms-eye": "Worm's eye view — camera is on the ground, looking straight up at the subject from below.",
+    "dutch": "Dutch angle (canted angle) — camera is tilted on its roll axis, creating a diagonal horizon line. Creates tension and unease.",
+    "over-shoulder": "Over-the-shoulder shot — camera is positioned slightly behind and above the subject, as if looking over someone's shoulder.",
+    "three-quarter": "Three-quarter view — camera is at a 45-degree angle to the side and slightly elevated. Classic portrait angle.",
+    "profile": "Profile shot — camera is at a 90-degree side view, capturing the subject's silhouette/profile.",
+    "close-up": "Close-up shot — camera is very close to the subject, filling the frame with detail. Tight framing on the subject.",
+    "wide": "Wide shot — camera is pulled far back, showing the full subject and surrounding environment. Establishing shot.",
+    "back": "Rear view — camera is positioned behind the subject, showing the back.",
   };
   return map[camera] || "";
 }
