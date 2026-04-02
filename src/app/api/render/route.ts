@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,6 +8,14 @@ export async function POST(request: NextRequest) {
 
     if (!imageBase64) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
+    }
+
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "OpenAI API key not configured" },
+        { status: 500 }
+      );
     }
 
     const angleDesc = buildAngleDescription(angle);
@@ -32,19 +37,34 @@ CRITICAL RULES:
 
     const base64Data = imageBase64.split(",")[1] || imageBase64;
     const imageBuffer = Buffer.from(base64Data, "base64");
-    const imageFile = new File([imageBuffer], "input.png", {
-      type: "image/png",
+    const imageBlob = new Blob([imageBuffer], { type: "image/png" });
+
+    const formData = new FormData();
+    formData.append("model", "gpt-image-1");
+    formData.append("image", imageBlob, "input.png");
+    formData.append("prompt", prompt);
+    formData.append("size", "1024x1024");
+    formData.append("quality", "high");
+
+    const response = await fetch("https://api.openai.com/v1/images/edits", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: formData,
     });
 
-    const response = await openai.images.edit({
-      model: "gpt-image-1",
-      image: imageFile,
-      prompt,
-      size: "1024x1024",
-      quality: "high",
-    });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        (errorData as { error?: { message?: string } }).error?.message ||
+          `OpenAI API error: ${response.status}`
+      );
+    }
 
-    const outputBase64 = response.data?.[0]?.b64_json;
+    const data = await response.json();
+    const outputBase64 = (data as { data?: { b64_json?: string }[] }).data?.[0]
+      ?.b64_json;
 
     if (!outputBase64) {
       return NextResponse.json(
@@ -100,8 +120,10 @@ function buildCameraDescription(camera: string): string {
     right: "Viewed from the right side",
     top: "Viewed from directly above (bird's eye view)",
     bottom: "Viewed from directly below (worm's eye view)",
-    "three-quarter": "Viewed from a three-quarter angle (45 degrees to the side and slightly above)",
-    isometric: "Viewed from an isometric perspective (equal angles from all axes)",
+    "three-quarter":
+      "Viewed from a three-quarter angle (45 degrees to the side and slightly above)",
+    isometric:
+      "Viewed from an isometric perspective (equal angles from all axes)",
   };
   return map[camera] || "";
 }
