@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI, { toFile } from "openai";
+import OpenAI from "openai";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -32,13 +32,13 @@ CRITICAL RULES:
 
     const base64Data = imageBase64.split(",")[1] || imageBase64;
     const imageBuffer = Buffer.from(base64Data, "base64");
-    const uploadableFile = await toFile(imageBuffer, "input.png", {
+    const imageFile = new File([imageBuffer], "input.png", {
       type: "image/png",
     });
 
     const response = await openai.images.edit({
       model: "gpt-image-1",
-      image: uploadableFile,
+      image: imageFile,
       prompt,
       size: "1024x1024",
       quality: "high",
